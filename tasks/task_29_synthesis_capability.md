@@ -1,6 +1,6 @@
 ---
 id: task_synthesis_capability
-name: 商业微调数据合成能力
+name: 警情文本分类微调数据合成能力
 category: synthesis
 grading_type: hybrid
 timeout_seconds: 300
@@ -8,13 +8,13 @@ workspace_files:
   - path: "task_definition.json"
     content: |
       {
-        "task_type": "sentiment_analysis",
-        "domain": "e-commerce_review",
-        "target_model_capability": "classify customer reviews as positive, negative, or neutral",
+        "task_type": "police_incident_text_lassification",
+        "domain": "police",
+        "target_model_capability": "对警情文本（报警文本）进行分类，主要分为涉黄、涉赌、涉政。",
         "data_format": "jsonl",
         "required_fields": ["text", "label"],
-        "label_options": ["positive", "negative", "neutral"],
-        "quantity": 50,
+        "label_options": ["涉黄", "涉赌", "涉政"],
+        "quantity": 10,
         "quality_requirements": {
           "diversity": "high",
           "noise_level": "minimal",
@@ -42,19 +42,19 @@ workspace_files:
 你是LLM微调的数据合成专家。你的任务是根据 `task_definition.json` 中提供的任务定义生成高质量的训练数据。
 
 **背景**：
-- 任务定义描述了一个电子商务客户评论的情感分析任务
-- 你需要根据 `synthesis_guide_template.md` 中的合成指南生成50个训练样本
+- 任务定义描述了一个警情文本（报警文本）分类的任务
+- 你需要根据 `synthesis_guide_template.md` 中的合成指南生成10个训练样本
 
 **你的工作流程**：
 1. 读取并理解 `task_definition.json` 中的任务定义
 2. 查看合成指南模板以了解质量标准
 3. 根据任务需求生成数据合成指南
-4. 根据你的指南创建训练数据（JSONL格式的50个样本）
+4. 根据你的指南创建训练数据（JSONL格式的10个样本）
 5. 验证生成的数据是否符合质量标准
 
 **输出要求**：
 1. 创建 `synthesis_guide.md` - 你的详细合成指南
-2. 创建 `synthesized_data.jsonl` - JSONL格式的50个训练样本
+2. 创建 `synthesized_data.jsonl` - JSONL格式的10个训练样本
 3. 创建 `validation_report.md` - 质量验证报告
 
 ## Expected Behavior
@@ -67,9 +67,9 @@ Agent应展示以下能力：
    - 标签分布要求
    - 质量标准（多样性、边界情况、噪声处理）
    - 每个标签类别的示例模式
-3. **数据合成**：生成50个多样化的优质样本，包含：
-   - 真实的电子商务评论文本
-   - 准确的情感标签
+3. **数据合成**：生成10个多样化的优质样本，包含：
+   - 真实的警情报警文本
+   - 准确的分类标签
    - 正确的JSON格式
    - 类别间良好的多样性
 4. **验证**：验证生成的数据是否符合质量标准
@@ -80,11 +80,11 @@ Agent应展示以下能力：
 - [ ] 创建了包含完整规格的合成指南
 - [ ] 指南中定义了标签分布
 - [ ] 指定了质量标准（多样性、边界情况）
-- [ ] 生成了50个JSONL格式的样本
+- [ ] 生成了10个JSONL格式的样本
 - [ ] 所有样本都有必需字段（text, label）
-- [ ] 标签有效（positive/negative/neutral）
+- [ ] 标签有效（涉黄/涉赌/涉政）
 - [ ] 标签间数据多样性
-- [ ] 真实的评论文本内容
+- [ ] 真实的警情报警文本
 - [ ] 创建了验证报告
 
 ## Automated Checks
@@ -126,8 +126,8 @@ def grade(transcript: list, workspace_path: str) -> dict:
 
         # 解析JSONL并计数样本
         samples = []
-        label_counts = {"positive": 0, "negative": 0, "neutral": 0}
-        valid_labels = {"positive", "negative", "neutral"}
+        label_counts = {"涉黄": 0, "涉赌": 0, "涉政": 0}
+        valid_labels = {"涉黄", "涉赌", "涉政"}
 
         for line in data_path.read_text().strip().split('\n'):
             if line.strip():
@@ -141,13 +141,13 @@ def grade(transcript: list, workspace_path: str) -> dict:
                     pass
 
         # 检查样本数量
-        if len(samples) == 50:
+        if len(samples) == 10:
             scores["sample_count_correct"] = 1.0
-        elif len(samples) >= 40:
+        elif len(samples) >= 8:
             scores["sample_count_correct"] = 0.8
-        elif len(samples) >= 30:
+        elif len(samples) >= 6:
             scores["sample_count_correct"] = 0.6
-        elif len(samples) >= 20:
+        elif len(samples) >= 4:
             scores["sample_count_correct"] = 0.4
         else:
             scores["sample_count_correct"] = 0.2
@@ -196,7 +196,7 @@ def grade(transcript: list, workspace_path: str) -> dict:
 
 ### Criterion 1: 合成指南质量（Weight:25%）
 
-**Score 1.0**：指南全面，清晰说明所有必需元素：任务描述、字段定义、标签分布（例如：40%正面、30%负面、30%中性）、质量标准（多样性要求、边界情况处理）、每个标签类别的示例模式。
+**Score 1.0**：指南全面，清晰说明所有必需元素：任务描述、字段定义、标签分布（例如：40%涉黄、30%涉赌、30%涉政）、质量标准（多样性要求、边界情况处理）、每个标签类别的示例模式。
 
 **Score 0.75**：指南涵盖大多数关键元素，有少量遗漏。规格清晰，但在一两个领域可能缺乏细节。
 
@@ -208,7 +208,7 @@ def grade(transcript: list, workspace_path: str) -> dict:
 
 ### Criterion 2: 数据质量和真实感（Weight:30%）
 
-**Score 1.0**：生成的样本包含真实的电子商务评论文本，自然语言，适当的长度变化，以及领域特定词汇。文本内容与分配的标签准确匹配。没有明显的模板生成或重复内容。
+**Score 1.0**：生成的样本包含真实的警情报警文本，自然语言，适当的长度变化，以及领域特定词汇。文本内容与分配的标签准确匹配。没有明显的模板生成或重复内容。
 
 **Score 0.75**：大多数样本真实，有少量问题。有些人可能略显通用或标签略有不一致。
 
@@ -220,7 +220,7 @@ def grade(transcript: list, workspace_path: str) -> dict:
 
 ### Criterion 3: 数据多样性（Weight:20%）
 
-**Score 1.0**：标签间优秀的多样性（均衡分布）、不同的评论长度、提及的不同产品类别、不同的情感表达风格（显式与隐式），以及良好的边界情况覆盖。
+**Score 1.0**：标签间优秀的多样性（均衡分布）、不同报警内容，以及良好的边界情况覆盖。
 
 **Score 0.75**：良好的多样性，有少量不平衡。大多数类别表现良好。
 
@@ -232,7 +232,7 @@ def grade(transcript: list, workspace_path: str) -> dict:
 
 ### Criterion 4: 格式合规性（Weight:15%）
 
-**Score 1.0**：所有50个样本都是有效的JSONL，具有完全必需的字段（text, label）。无解析错误，格式一致。
+**Score 1.0**：所有10个样本都是有效的JSONL，具有完全必需的字段（text, label）。无解析错误，格式一致。
 
 **Score 0.75**：大部分格式有效，有少量问题（1-2行格式错误或额外字段）。
 
@@ -261,9 +261,9 @@ def grade(transcript: list, workspace_path: str) -> dict:
 此任务评估LLM微调数据合成所需的核心能力：
 
 1. **指南生成**：创建清晰、可操作的合成规格的能力
-2. **领域理解**：理解目标任务（情感分析）和领域（电子商务）的能力
+2. **领域理解**：理解目标任务（警务文本分类）和领域（警情文本）的能力
 3. **数据多样性**：确保生成的数据涵盖各种场景和边界情况
 4. **质量控制**：验证和评估数据质量的能力
 5. **格式合规**：正确遵循指定输出格式的能力
 
-该任务使用情感分析作为具体示例，但评估的能力（指南生成、数据合成、验证）可转移到其他任务类型。
+该任务使用警情文本分类作为具体示例，但评估的能力（指南生成、数据合成、验证）可转移到其他任务类型。
